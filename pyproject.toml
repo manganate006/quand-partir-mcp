@@ -1,0 +1,9 @@
+[project]
+name = "quand-partir-mcp"
+version = "1.0.0"
+description = "MCP server for best travel season data — climate averages, sea temperature, UV, daylight"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "httpx>=0.27.0",
+]
