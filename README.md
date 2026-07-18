@@ -1,39 +1,32 @@
-<a name="english"></a>
+<div align="center">
 
----
+# Quand Partir MCP
 
-[English](#english) &nbsp;|&nbsp; [Français](#français)
+**MCP server that answers "when is the best time to visit?" — monthly climate, sea temperature, UV and a travel score for any destination, from your AI assistant.**
 
----
-
-# Quand Partir MCP Server
-
-![Python](https://img.shields.io/badge/python-%3E%3D3.10-brightgreen)
+[![License: MIT](https://img.shields.io/github/license/manganate006/quand-partir-mcp)](LICENSE)
+![Python](https://img.shields.io/badge/python-%E2%89%A53.10-brightgreen)
 ![MCP](https://img.shields.io/badge/MCP-1.0%2B-purple)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-A **Model Context Protocol (MCP)** server that answers the question: **when is the best time to visit a destination?**
+**[Installation](#installation) · [Tools](#tools) · [Data](#data-returned) · [Limitations](#limitations) · [🇫🇷 Français](README.fr.md)**
 
-Monthly climate data for any place on Earth — temperature, rain, sunshine, sea temperature, UV index, and a travel score.
+</div>
 
-No API key needed. Uses [Open-Meteo](https://open-meteo.com/) free APIs.
+## Overview
 
----
+This [MCP](https://modelcontextprotocol.io) server turns [Open-Meteo](https://open-meteo.com/) climate data into a "when to go" answer via **2 tools**. No API key. Ask in natural language:
 
-## Features
+> **You:** I want beach weather around 26 °C with a warm sea — compare Sardinia, Tenerife and Algarve for September.
+>
+> **Assistant:** *(calls `compare_destinations`, month = 9)*
+> **Tenerife** wins (9/10): 26 °C, sea 23 °C, 8 h sun/day, little rain. Algarve 8/10, Sardinia 7/10 (sea 24 °C but windier).
 
-- **2 MCP tools**: single destination analysis + multi-destination comparison
-- Monthly climate averages over multiple years (default: 2022–2024)
-- **10 data points per month**: temp min/max, rain (mm + days), sunshine hours, daylight hours, humidity, wind, sea temperature, UV index
-- **Travel score** (0–10) with verdict: excellent / good / fair / avoid
-- **Sea temperature** for coastal destinations (Open-Meteo Marine API)
-- **UV index** from climate projections
-- Auto-geocoding: just type the place name
-- No API key — 100% free Open-Meteo APIs
+## Requirements
 
----
+- **Python ≥ 3.10**
+- Any **MCP client** — Claude Code, Claude Desktop, Cursor…
 
-## Quick Start
+## Installation
 
 ```bash
 git clone https://github.com/manganate006/quand-partir-mcp
@@ -42,165 +35,73 @@ python3 -m venv venv
 ./venv/bin/pip install "mcp[cli]>=1.0.0" "httpx>=0.27.0"
 ```
 
----
+### Claude Code
 
-## Configuration
+```bash
+claude mcp add quand-partir -- \
+  /absolute/path/to/quand-partir-mcp/venv/bin/python \
+  /absolute/path/to/quand-partir-mcp/server.py
+```
+
+### Claude Desktop / Cursor
+
+Add to `claude_desktop_config.json` (or your client's MCP config):
 
 ```json
 {
   "mcpServers": {
     "quand-partir": {
-      "type": "stdio",
-      "command": "/path/to/quand-partir-mcp/venv/bin/python",
-      "args": ["/path/to/quand-partir-mcp/server.py"]
+      "command": "/absolute/path/to/quand-partir-mcp/venv/bin/python",
+      "args": ["/absolute/path/to/quand-partir-mcp/server.py"]
     }
   }
 }
 ```
 
-No environment variables needed.
+**No environment variables, no API key needed.**
 
----
+## Tools
 
-## Tools (2)
+| Tool | Parameters | Description |
+|---|---|---|
+| `when_to_go` | `destination`, `years?` | Monthly climate for one place (auto-geocoded) |
+| `compare_destinations` | `destinations`, `month`, `years?` | Rank several places for a given month |
 
-### `when_to_go`
-
-Get monthly climate data for a destination.
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `destination` | string | required | Place name (e.g. "Bali", "Sardinia", "Tenerife") |
-| `years` | string | `"2022,2023,2024"` | Years to average over |
-
-### `compare_destinations`
-
-Compare multiple destinations for a specific month.
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `destinations` | string | required | Comma-separated places (e.g. "Sardinia, Tenerife, Algarve") |
-| `month` | int | required | Month number (1–12) |
-| `years` | string | `"2022,2023,2024"` | Years to average over |
-
----
+`years` defaults to `"2022,2023,2024"` (averaged).
 
 ## Data Returned
 
-For each month:
+Per month, per destination:
 
 | Field | Unit | Source |
-|-------|------|--------|
-| `temp_min_c` / `temp_max_c` | °C | Open-Meteo Historical |
-| `rain_mm` | mm total | Open-Meteo Historical |
-| `rain_days` | days (>=1mm) | Computed |
-| `sunshine_hours` | hours/day | Open-Meteo Historical |
-| `daylight_hours` | hours/day | Open-Meteo Historical |
-| `humidity_pct` | % | Open-Meteo Historical (hourly) |
-| `wind_max_kmh` | km/h | Open-Meteo Historical |
-| `sea_temp_c` | °C | Open-Meteo Marine |
-| `uv_index_max` | 0–11+ | Open-Meteo Climate |
-| `score` | 0–10 | Computed |
-| `verdict` | text | excellent / good / fair / avoid |
+|---|---|---|
+| `temp_min_c` / `temp_max_c` | °C | Open-Meteo Historical (ERA5) |
+| `rain_mm` / `rain_days` | mm / days ≥ 1 mm | Historical / computed |
+| `sunshine_hours` / `daylight_hours` | h/day | Historical |
+| `humidity_pct` / `wind_max_kmh` | % / km/h | Historical |
+| `sea_temp_c` | °C | Open-Meteo Marine (ERA5-Ocean) |
+| `uv_index_max` | 0–11+ | Open-Meteo Climate (CMIP6) |
+| `score` / `verdict` | 0–10 / text | Computed (excellent / good / fair / avoid) |
 
----
+## Examples
 
-## Data Sources
+- "When is the best time to visit Bali?"
+- "Compare Sardinia, Tenerife and the Algarve for September"
+- "Is the sea warm enough in Corsica in early June?"
 
-All data from [Open-Meteo](https://open-meteo.com/) free APIs:
+## Limitations
 
-- **Historical Weather**: ERA5 reanalysis (1940–present), 0.25° resolution
-- **Marine**: ERA5-Ocean sea surface temperature (1940–present)
-- **Climate**: CMIP6 projections for UV index
-- **Geocoding**: Open-Meteo Geocoding API
+- **Historical, not a forecast** — monthly averages over the selected years (default 2022–2024), not a prediction for a specific date
+- **Sea temperature / UV** only where Open-Meteo has coverage (coastal + climate grid)
+- **`score` is a heuristic** — a comfort-weighted composite, not an official index; use it to compare, not as an absolute
+- Data quality depends on Open-Meteo's ERA5/CMIP6 grids (0.25° resolution)
 
----
+## Related projects
 
-## Related Projects
-
-- [homeexchange-mcp](https://github.com/manganate006/homeexchange-mcp) — MCP server for HomeExchange platform
-- [peoplelikeus-mcp](https://github.com/manganate006/peoplelikeus-mcp) — MCP server for PeopleLikeUs home exchange
-- [google-flights-mcp](https://github.com/manganate006/google-flights-mcp) — MCP server for Google Flights search
-
----
+- [homeexchange-mcp](https://github.com/manganate006/homeexchange-mcp) — HomeExchange platform
+- [peoplelikeus-mcp](https://github.com/manganate006/peoplelikeus-mcp) — PeopleLikeUs home exchange
+- [google-flights-mcp](https://github.com/manganate006/google-flights-mcp) — Google Flights search
 
 ## License
 
-MIT
-
----
----
-
-<a name="français"></a>
-
-[English](#english) &nbsp;|&nbsp; [Français](#français)
-
----
-
-# Quand Partir MCP Server
-
-![Python](https://img.shields.io/badge/python-%3E%3D3.10-brightgreen)
-![MCP](https://img.shields.io/badge/MCP-1.0%2B-purple)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
-
-Un serveur **Model Context Protocol (MCP)** qui répond à la question : **quand partir en voyage ?**
-
-Données climatiques mensuelles pour n'importe quel endroit sur Terre — température, pluie, ensoleillement, température de l'eau, indice UV et un score de voyage.
-
-Pas de clé API. Utilise les APIs gratuites [Open-Meteo](https://open-meteo.com/).
-
----
-
-## Fonctionnalités
-
-- **2 outils MCP** : analyse d'une destination + comparaison multi-destinations
-- Moyennes climatiques sur plusieurs années (défaut : 2022–2024)
-- **10 données par mois** : temp min/max, pluie (mm + jours), ensoleillement, durée du jour, humidité, vent, température de l'eau, indice UV
-- **Score de voyage** (0–10) avec verdict : excellent / good / fair / avoid
-- **Température de l'eau** pour les destinations côtières (API Marine Open-Meteo)
-- **Indice UV** depuis les projections climatiques
-- Géocodage automatique : tapez simplement le nom du lieu
-- Pas de clé API — APIs Open-Meteo 100% gratuites
-
----
-
-## Démarrage rapide
-
-```bash
-git clone https://github.com/manganate006/quand-partir-mcp
-cd quand-partir-mcp
-python3 -m venv venv
-./venv/bin/pip install "mcp[cli]>=1.0.0" "httpx>=0.27.0"
-```
-
----
-
-## Outils (2)
-
-### `when_to_go`
-
-| Paramètre | Type | Défaut | Description |
-|-----------|------|--------|-------------|
-| `destination` | string | requis | Nom du lieu (ex : "Bali", "Sardaigne", "Tenerife") |
-| `years` | string | `"2022,2023,2024"` | Années à moyenner |
-
-### `compare_destinations`
-
-| Paramètre | Type | Défaut | Description |
-|-----------|------|--------|-------------|
-| `destinations` | string | requis | Lieux séparés par virgule |
-| `month` | int | requis | Numéro du mois (1–12) |
-
----
-
-## Projets associés
-
-- [homeexchange-mcp](https://github.com/manganate006/homeexchange-mcp) — Serveur MCP pour HomeExchange
-- [peoplelikeus-mcp](https://github.com/manganate006/peoplelikeus-mcp) — Serveur MCP pour PeopleLikeUs
-- [google-flights-mcp](https://github.com/manganate006/google-flights-mcp) — Serveur MCP pour Google Flights
-
----
-
-## Licence
-
-MIT
+[MIT](LICENSE)
